@@ -3,6 +3,8 @@ import "./Quote.css";
 
 function Quote() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const [formData, setFormData] = useState({
     projectType: "",
@@ -109,26 +111,84 @@ function Quote() {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+ 
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    if (
-      !formData.name ||
-      !formData.email ||
-      !formData.phone ||
-      !formData.projectType
-    ) {
-      alert("Please fill all required fields.");
-      return;
+  if (
+    !formData.name.trim() ||
+    !formData.email.trim() ||
+    !formData.phone.trim() ||
+    !formData.projectType
+  ) {
+    alert("Please fill all required fields.");
+    return;
+  }
+
+  setSubmitting(true);
+  setSubmitError("");
+
+  try {
+    const payload = new FormData();
+
+    // Append all form fields
+    Object.entries(formData).forEach(([key, value]) => {
+      if (key === "file") return;
+
+      if (key === "services") {
+        payload.append("services", JSON.stringify(value));
+      } else {
+        payload.append(key, value ?? "");
+      }
+    });
+
+    // Append optional floor plan
+    if (formData.file) {
+      payload.append("file", formData.file);
     }
 
+    // Send request to backend
+    const response = await fetch(
+      "http://localhost:5000/api/quote",
+      {
+        method: "POST",
+        body: payload,
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.message || "Unable to submit your quote request."
+      );
+    }
+
+    // Show existing success screen
     setSubmitted(true);
 
     window.scrollTo({
       top: 0,
       behavior: "smooth",
     });
-  };
+
+    if (!result.emailSent) {
+      console.warn(
+        "Quote saved successfully, but email delivery failed."
+      );
+    }
+
+  } catch (error) {
+    console.error("Quote submission error:", error);
+
+    setSubmitError(
+      error.message || "Something went wrong. Please try again."
+    );
+  } finally {
+    setSubmitting(false);
+  }
+};
+
 
   // Indicative Mumbai market estimate (October 2026).
   // This is an approximate customer-facing price range.
@@ -671,10 +731,20 @@ function Quote() {
               </div>
             </section>
 
-            <button type="submit" className="quote-submit-btn">
-              Get My Estimate
-              <span aria-hidden="true">↗</span>
-            </button>
+            <button
+  type="submit"
+  className="quote-submit-btn"
+  disabled={submitting}
+>
+  {submitting ? "Submitting..." : "Get My Estimate"}
+  {!submitting && <span aria-hidden="true">↗</span>}
+</button>
+
+{submitError && (
+  <p role="alert" style={{ color: "#d93025", marginTop: "12px" }}>
+    {submitError}
+  </p>
+)}
 
             <p className="quote-privacy-note">
               Your details will only be used to discuss your interior

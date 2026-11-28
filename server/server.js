@@ -6,6 +6,7 @@ import { google } from "googleapis";
 import { Resend } from "resend";
 import jwt from "jsonwebtoken";
 import adminDataRouter from "./adminDataRouter.js";
+import quoteRoutes from "./quoteRoutes.js";
 
 
 dotenv.config();
@@ -38,7 +39,7 @@ app.use(cors({
 }));
 // Mount the admin router AFTER CORS
 app.use("/api/admin", adminDataRouter);
-
+app.use("/api/quote", quoteRoutes);
 
 
 // =====================================
